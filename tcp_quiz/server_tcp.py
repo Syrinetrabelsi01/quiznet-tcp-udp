@@ -1,25 +1,18 @@
 #!/usr/bin/env python3
 """
-TCP Quiz Server Implementation (modified)
+TCP quiz server.
 
-This version of the TCP quiz server fixes an issue where quiz questions
-were sent as multi‑line messages.  The original implementation joined the
-question text and each answer option with newline characters, which caused
-clients to split the question into multiple separate messages.  To avoid
-this, the server now formats each question and its options as a single
-newline‑terminated string using a pipe delimiter (" | ").  Clients can
-replace the pipes with newlines when displaying the question, ensuring the
-entire question arrives in one piece.
-
-Author: Adapted from CS411 Lab 4 Implementation
+Each client gets its own thread and moves through the questions at its own
+pace. Every message is one line of text ending with a newline. A question and
+its options are sent on a single line, separated by " | ", so that a client
+never receives half a question.
 """
 
+import os
 import socket
 import threading
 import time
-import json
 import logging
-from datetime import datetime
 from typing import Dict, List, Tuple, Optional
 
 # Configure logging for the server
@@ -81,15 +74,6 @@ class TCPQuizServer:
         # not automatically restart.
         self.game_over: bool = False
 
-        # The following fields related to global per-question tracking from the
-        # previous implementation are no longer needed.  They are retained
-        # for backward compatibility but are unused in the per-client logic.
-        self.current_question_index = 0
-        self.game_active = False
-        self.question_start_time = 0
-        self.question_answered_event = threading.Event()
-        self.current_question_responders: set = set()
-
         # Threading and synchronization
         # Use a reentrant lock (RLock) to allow the same thread to re-acquire
         # the lock when methods like handle_client_join invoke other methods
@@ -114,7 +98,8 @@ class TCPQuizServer:
         - Correct answer
         """
         try:
-            with open('questions.txt', 'r', encoding='utf-8') as file:
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'questions.txt')
+            with open(path, 'r', encoding='utf-8') as file:
                 lines = file.readlines()
 
             self.questions = []
@@ -423,85 +408,6 @@ class TCPQuizServer:
             # Send next question to this client
             self.send_question_to_client(client_thread)
 
-    def start_game(self) -> None:
-        """
-        Start a new quiz game session.
-
-        This method:
-        - Resets game state
-        - Broadcasts game start message
-        - Begins the question sequence
-        """
-        if self.game_active:
-            return
-
-        self.game_active = True
-        self.current_question_index = 0
-
-        logging.info("Starting new quiz game")
-        self.broadcast_message("Game starting! Get ready for the quiz!")
-
-        # Start first question after a short delay
-        time.sleep(2)
-        self.next_question()
-
-    def next_question(self) -> None:
-        """
-        Move to the next question and broadcast it to all clients.
-
-        This method:
-        - Checks if there are more questions
-        - Broadcasts the current question
-        - Starts the timer
-        - Handles game completion
-        """
-        if self.current_question_index >= len(self.questions):
-            self.end_game()
-            return
-
-        # Reset responders for the new question
-        self.current_question_responders = set()
-
-        current_question = self.questions[self.current_question_index]
-        self.question_start_time = time.time()
-
-        # Format question for broadcasting as a single-line string
-        # Join options with a pipe delimiter to avoid embedding newlines in the message.
-        question_text = f"Question {self.current_question_index + 1}: {current_question['text']}"
-        options_list = [f"{opt}) {text}" for opt, text in current_question['options'].items()]
-        options_text = " | ".join(options_list)
-
-        full_question = (
-            f"{question_text} | {options_text} | Time limit: {self.question_duration} seconds"
-        )
-
-        logging.info(f"Broadcasting question {self.current_question_index + 1}")
-        self.broadcast_message(full_question)
-
-        # Clear the event and wait either for a client answer (event set) or for the
-        # question timeout.  If a client answers, the event will be set in
-        # handle_client_answer(), causing the wait to return early.  Otherwise,
-        # wait() will time out after question_duration seconds.
-        self.question_answered_event.clear()
-        answered = self.question_answered_event.wait(self.question_duration)
-
-        # Reveal correct answer after waiting for the event or timeout
-        correct_answer = current_question['correct']
-        correct_text = current_question['options'][correct_answer]
-        # If the question was answered before the timeout, avoid the "Time's up" prefix.
-        if answered:
-            prefix = ""
-        else:
-            prefix = "Time's up! "
-        self.broadcast_message(f"{prefix}Correct answer: {correct_answer}) {correct_text}")
-
-        # Move to next question
-        self.current_question_index += 1
-
-        # Brief pause before next question
-        time.sleep(3)
-        self.next_question()
-
     def end_game(self) -> None:
         """
         End the current quiz game and announce final results.
@@ -513,7 +419,6 @@ class TCPQuizServer:
         - Resets game state for next round
         """
         # Mark the game as over so that new clients do not start a new quiz
-        self.game_active = False
         self.game_over = True
 
         logging.info("Quiz game ended")

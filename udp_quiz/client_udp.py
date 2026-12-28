@@ -1,32 +1,10 @@
 #!/usr/bin/env python3
 """
-UDP Quiz Client (updated version)
+Terminal client for the UDP quiz server.
 
-This client connects to the UDP quiz server and participates in quiz games.  It
-is designed to work with the improved server implementation that sends each
-question as a single line using pipe delimiters.  The client replaces these
-delimiters with newlines for display so the question and options are clearly
-separated.  It also displays score updates, leaderboards and other messages
-sent by the server.
-
-Key features:
-
-* Handshake (ping/pong) to verify server reachability before proceeding.
-* Username registration with retry on error.
-* Dedicated receiver thread that prints all incoming messages without
-  interfering with the user's ability to type answers.
-* Countdown timer display for each question that matches the server's
-  ``question_duration`` (default 15 seconds).  The timer stops once a
-  question is answered or a new question arrives.
-* Simple command loop supporting answer submission and quitting the game.
-
-This updated version also clears the current question locally when an answer
-is submitted.  This prevents the countdown timer from continuing after a
-player has responded, matching the behaviour of the TCP client.
-
-To run the client, execute this file and enter the server's host and port
-when prompted.  Once connected and registered, the game will start
-automatically when the server initiates it.
+The client first sends a ping, because UDP has no connection that would show
+whether the server is there. A separate thread prints incoming messages while
+the player types answers.
 """
 
 from __future__ import annotations
@@ -207,11 +185,11 @@ class UDPQuizClient:
             remaining = max(0, self.question_duration - int(elapsed))
             if remaining <= 0:
                 break
-            print(f"\r⏰ Time remaining: {remaining:2d} seconds", end='', flush=True)
+            print("\r⏰ Time remaining: {remaining:2d} seconds", end='', flush=True)
             time.sleep(1)
         # On timeout, show 0 seconds if still on this question
         if self.current_question:
-            print(f"\r⏰ Time remaining:  0 seconds")
+            print("\r⏰ Time remaining:  0 seconds")
 
     # -------------------------------------------------------------------------
     # Main event loop
@@ -277,4 +255,4 @@ def main() -> None:
 
 
 if __name__ == '__main__':
-    main()
+    main()

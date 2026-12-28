@@ -13,22 +13,6 @@ Features:
   - Live leaderboard updates (including multi‑line messages)
   - Score tracking and feedback
   - Responsive web interface
-
-This version fixes several issues reported by users:
-
-  * Messages sent to the server are now newline‑terminated using ``\n``, which
-    matches the server's parsing expectations and prevents registration timeouts.
-  * The timer display under each question is driven off the question start
-    timestamp and time limit, so it consistently counts down during each
-    question without relying on stale session variables.
-  * Answer submissions are converted to uppercase before sending to the server
-    to avoid mismatches if the server expects capital letters.
-  * Leaderboard messages that arrive over multiple lines are assembled
-    correctly. A new leaderboard is started whenever a header line (starting
-    with 📊 or 🏆) is received, and rank lines are collected until another
-    header appears.
-
-Author: Updated for Lab 4 (2025‑11‑01)
 """
 
 from __future__ import annotations
@@ -530,4 +514,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main()

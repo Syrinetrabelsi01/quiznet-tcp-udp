@@ -1,22 +1,14 @@
 #!/usr/bin/env python3
 """
-TCP Quiz Client Implementation (modified)
+Terminal client for the TCP quiz server.
 
-This version of the TCP quiz client is compatible with the modified server that
-broadcasts each quiz question as a single line separated by the pipe
-delimiter (" | ").  The client replaces these pipe characters with
-newlines when displaying the question so that the question text, options and
-time limit appear on separate lines.  The rest of the client logic (join,
-answer submission, timer display, etc.) remains the same.
-
-Author: Adapted from CS411 Lab 4 Implementation
+Questions arrive on a single line with " | " between the options. The client
+puts them on separate lines, shows a countdown and sends the player's answers.
 """
 
 import socket
 import threading
 import time
-import sys
-from typing import Optional, Tuple
 
 
 class TCPQuizClient:
@@ -308,11 +300,11 @@ class TCPQuizClient:
                 break
 
             # Update timer display (overwrite previous line)
-            print(f"\r⏰ Time remaining: {remaining:2d} seconds", end='', flush=True)
+            print("\r⏰ Time remaining: {remaining:2d} seconds", end='', flush=True)
             time.sleep(1)
 
         if self.current_question:
-            print(f"\r⏰ Time's up! Time remaining:  0 seconds")
+            print("\r⏰ Time's up! Time remaining:  0 seconds")
 
     def send_message(self, message: str) -> None:
         """
@@ -458,4 +450,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()
